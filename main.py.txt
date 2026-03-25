@@ -1,4 +1,20 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware # Aggiungi questa riga!
+import requests
+
+app = FastAPI()
+
+# --- AGGIUNGI QUESTO BLOCCO PER IL CORS ---
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # Permette a qualsiasi sito di collegarsi (puoi restringerlo al tuo link Firebase poi)
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# ------------------------------------------
+
+from fastapi import FastAPI
 import requests
 
 # 1. Inizializziamo la tua App Server
