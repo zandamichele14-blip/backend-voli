@@ -1,33 +1,29 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware # Aggiungi questa riga!
-import requests
-
-app = FastAPI()
-
-# --- AGGIUNGI QUESTO BLOCCO PER IL CORS ---
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], # Permette a qualsiasi sito di collegarsi (puoi restringerlo al tuo link Firebase poi)
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-# ------------------------------------------
-
-from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import requests
 
 # 1. Inizializziamo la tua App Server
 app = FastAPI(title="La Mia App di Voli", description="Backend per cercare coincidenze")
 
-# 2. Inserisci la tua chiave di FlightAPI
+# --- MODIFICA CORS AGGIUNTA ---
+# Questo blocco dice al server: "Accetta le richieste in arrivo da qualsiasi sito web (incluso Firebase)"
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# ------------------------------
+
+# 2. Inserisci la tua chiave segreta di FlightAPI
 API_KEY_FLIGHTAPI = "INSERISCI_QUI_LA_TUA_API_KEY"
 
-# 3. Creiamo l'endpoint ("l'indirizzo") che la tua app sul telefono chiamerà
+# 3. Creiamo l'endpoint ("l'indirizzo") che la tua app chiamerà
 @app.get("/cerca-voli")
 def cerca_voli_endpoint(partenza: str, arrivo: str, data: str):
     
-    print(f"L'app ha richiesto voli: {partenza} -> {arrivo} per il {data}")
+    print(f"Richiesta ricevuta: {partenza} -> {arrivo} per il {data}")
     
     # Costruiamo l'URL per interrogare FlightAPI
     url = f"https://api.flightapi.io/onewaytrip/{API_KEY_FLIGHTAPI}/{partenza}/{arrivo}/{data}/1/0/0/Economy/EUR"
@@ -36,18 +32,22 @@ def cerca_voli_endpoint(partenza: str, arrivo: str, data: str):
         # Il tuo server contatta FlightAPI
         response = requests.get(url)
         
+        # Se la chiamata va a buon fine (Codice 200)
         if response.status_code == 200:
             dati = response.json()
+            # Estraiamo l'array delle tratte (legs)
             voli = dati.get('legs', [])
             
-            # Formattiamo la risposta da mandare alla tua app
+            # Formattiamo la risposta da mandare al tuo sito Firebase
             return {
                 "stato": "successo", 
                 "totale_voli_trovati": len(voli),
                 "risultati": voli
             }
         else:
-            return {"stato": "errore", "messaggio": f"Codice errore: {response.status_code}"}
+            # Se FlightAPI ci dà un errore (es. limite chiamate superato)
+            return {"stato": "errore", "messaggio": f"Codice errore da FlightAPI: {response.status_code}"}
             
     except Exception as e:
+        # Se c'è un problema di connessione generale
         return {"stato": "errore", "messaggio": f"Connessione fallita: {str(e)}"}
