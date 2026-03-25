@@ -1,0 +1,37 @@
+from fastapi import FastAPI
+import requests
+
+# 1. Inizializziamo la tua App Server
+app = FastAPI(title="La Mia App di Voli", description="Backend per cercare coincidenze")
+
+# 2. Inserisci la tua chiave di FlightAPI
+API_KEY_FLIGHTAPI = "INSERISCI_QUI_LA_TUA_API_KEY"
+
+# 3. Creiamo l'endpoint ("l'indirizzo") che la tua app sul telefono chiamerà
+@app.get("/cerca-voli")
+def cerca_voli_endpoint(partenza: str, arrivo: str, data: str):
+    
+    print(f"L'app ha richiesto voli: {partenza} -> {arrivo} per il {data}")
+    
+    # Costruiamo l'URL per interrogare FlightAPI
+    url = f"https://api.flightapi.io/onewaytrip/{API_KEY_FLIGHTAPI}/{partenza}/{arrivo}/{data}/1/0/0/Economy/EUR"
+    
+    try:
+        # Il tuo server contatta FlightAPI
+        response = requests.get(url)
+        
+        if response.status_code == 200:
+            dati = response.json()
+            voli = dati.get('legs', [])
+            
+            # Formattiamo la risposta da mandare alla tua app
+            return {
+                "stato": "successo", 
+                "totale_voli_trovati": len(voli),
+                "risultati": voli
+            }
+        else:
+            return {"stato": "errore", "messaggio": f"Codice errore: {response.status_code}"}
+            
+    except Exception as e:
+        return {"stato": "errore", "messaggio": f"Connessione fallita: {str(e)}"}
